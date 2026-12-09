@@ -47,6 +47,7 @@ GOOGLE_LIVE_MODEL=gemini-3.8-live
 - `GOOGLE_REVIEW_MODEL`：自动拍摄单张资格初筛与最终三选一模型；
 - `GOOGLE_LIVE_MODEL`：实体相册连续浏览与拍摄语音引导使用的 Gemini Live 实时多模态模型；
 - 如需多 Key 冗余（相册快速描述），可设置 `ALBUM_GOOGLE_BACKUP_KEYS=key2,key3`。
+- 单次请求体默认上限 64 MB（`MAX_BODY_BYTES`），配对接口固定 4 KB；家人档案样板很多时可调大，反向代理的 `client_max_body_size` 也要同步调大。
 - 注意：代码在相册快速描述与拍摄审核请求中会传入 `thinkingConfig.thinkingLevel`（适配支持 `thinkingLevel` 的较新 Gemini 模型）。如果部署后调用接口返回 `400` 且提示不支持 `thinkingLevel`，说明你配置的模型版本不支持该参数，需要改用支持 `thinkingLevel` 的模型或按模型文档调整 `server/google.mjs` 与 `ios/FamilyPhotoAssistant/FamilyAPI.swift` 中的 `thinkingConfig`。
 
 ## 3. 启动方式（三选一）
@@ -75,7 +76,9 @@ curl http://127.0.0.1:8794/health
 docker compose up -d --build
 ```
 
-默认只绑定宿主机 `127.0.0.1:8794`，持久化数据挂载在 `./data`。
+默认只绑定宿主机 `127.0.0.1:8794`，持久化数据保存在 Docker 命名卷 `photo-data`（容器内 `/data`），不需要手动改目录权限。家人档案通过上传工具写入，不需要直接碰这个目录。
+
+查看运行日志：`docker compose logs -f`；停止服务：`docker compose down`（数据保留）。
 
 ### 方式 C：Linux `systemd` 常驻服务
 

@@ -10,7 +10,8 @@ const equal=(a,b)=>{const x=Buffer.from(a || ''),y=Buffer.from(b || '');return x
 const safeID=x=>typeof x==='string'&&/^[A-Za-z0-9_-]+$/.test(x);
 export function createApp(env=process.env,gateway=new GoogleGateway(env)) {
   const directory=path.resolve(env.DATA_DIR || './data');
-  async function jsonBody(req){const chunks=[];for await(const part of req)chunks.push(part);return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');}
+  const maxBody=Number(env.MAX_BODY_BYTES || 64*1024*1024);
+  async function jsonBody(req,limit=maxBody){const chunks=[];let size=0;for await(const part of req){size+=part.length;if(size>limit){const error=new Error('请求内容过大。');error.status=413;throw error;}chunks.push(part);}return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');}
   async function atomic(file,body){await mkdir(path.dirname(file),{recursive:true,mode:0o700});const tmp=file+'.tmp';await writeFile(tmp,body,{mode:0o600});await rename(tmp,file);}
   async function diagnostic(value){await atomic(path.join(directory,'diagnostics',value.sessionID,value.id+'.json'),JSON.stringify(value));}
   const server=http.createServer(async(req,res)=>{
@@ -21,7 +22,7 @@ export function createApp(env=process.env,gateway=new GoogleGateway(env)) {
     try {
       if(req.method==='GET'&&route==='/health')return reply(200,{ok:true,service:'family-photo-assistant',version:'0.1.0'});
       if(req.method==='POST'&&route==='/api/pair'){
-        const input=await jsonBody(req);
+        const input=await jsonBody(req,4096);
         if(!equal(input.code,env.PAIRING_CODE)||!env.APP_ACCESS_TOKEN)return reply(401,{error:'连接码不正确。'});
         return reply(200,{token:env.APP_ACCESS_TOKEN});
       }
@@ -130,7 +131,7 @@ export function createApp(env=process.env,gateway=new GoogleGateway(env)) {
         return reply(200,{saved:true,sha256:hash,id:input.id});
       }
       return reply(404,{error:'没有这个接口。'});
-    } catch(error){if(res.writableEnded)return;reply(error.code==='ENOENT'?404:502,{error:error.message || '暂时无法完成，请重试。'});}
+    } catch(error){if(res.writableEnded)return;reply(error.status || (error instanceof SyntaxError?400:(error.code==='ENOENT'?404:502)),{error:error instanceof SyntaxError?'请求不是有效的JSON。':(error.message || '暂时无法完成，请重试。')});}
   });
   return server;
 }

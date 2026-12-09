@@ -79,6 +79,8 @@ open FamilyPhotoAssistant.xcodeproj
 
 ## 常见问题
 
+- **签名时提示 Bundle ID 已被占用（App ID not available）怎么办？** 默认的 `com.example.familyphoto` 可能已被别人注册。任选一种：在 Sideloadly 的高级选项里改成你自己的 Bundle ID；或重新运行 GitHub Actions 并在 `bundle_id` 里填自己的反向域名；或在 Xcode 里直接修改。以后续签请始终用同一个 Bundle ID，否则手机上会变成另一个应用，已保存的名称和连接不会带过去。
+
 - **免费 Apple ID 7 天过期怎么办？** 使用 AltStore / SideStore 或 Sideloadly 的 Wi-Fi 自动续签功能，保持同一 Apple ID 与同一 Bundle ID 覆盖续签，手机内的照片命名与缓存不会丢失。
 - **连接服务器提示地址无效？** 请确认使用 `https://` 开头且证书有效；纯局域网 `http://` 默认会被 iOS ATS 拦截。
 - **安装后为什么看不到任何家人档案？** 本开源版不含任何预置个人档案，请先按 [后端部署与家人档案配置指南](deployment.md) 上传你自己的家人档案，再在 App 的“家人档案”页点击同步。

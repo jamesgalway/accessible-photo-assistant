@@ -11,4 +11,9 @@ services:
     ports:
       - "127.0.0.1:8794:8794"
     volumes:
-      - ./data:/data
+      # Named volume keeps the image's /data ownership (user "node"), so the
+      # container can write profiles and backups without manual chown.
+      - photo-data:/data
+
+volumes:
+  photo-data:

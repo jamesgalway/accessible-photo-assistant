@@ -4,7 +4,14 @@ enum ServerAddress {
     static func endpoint(base: String, path: String) -> URL? {
         guard let url = URL(string:base), url.scheme == "https", let host = url.host, !host.isEmpty,
               !path.contains(".."), !path.contains("://") else { return nil }
-        return url.appendingPathComponent(path.trimmingCharacters(in:CharacterSet(charactersIn:"/")))
+        // appendingPathComponent would escape "?" as %3F, so split the query off first.
+        let parts = path.split(separator:"?", maxSplits:1, omittingEmptySubsequences:false)
+        let joined = url.appendingPathComponent(String(parts[0]).trimmingCharacters(in:CharacterSet(charactersIn:"/")))
+        guard parts.count == 2 else { return joined }
+        guard var components = URLComponents(url:joined, resolvingAgainstBaseURL:false) else { return nil }
+        let rawQuery = String(parts[1])
+        components.query = rawQuery.removingPercentEncoding ?? rawQuery
+        return components.url
     }
 }
 

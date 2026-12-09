@@ -8,6 +8,14 @@ final class CaptureLedgerTests: XCTestCase {
         XCTAssertNil(ServerAddress.endpoint(base:"http://example.com",path:"/api/describe"))
         XCTAssertNil(ServerAddress.endpoint(base:"https://example.com/family-photo",path:"../other-project"))
     }
+    func testQueryStringIsNotEscapedIntoThePath() {
+        XCTAssertEqual(ServerAddress.endpoint(base:"https://example.com/family-photo",path:"/api/family-profiles?revision=abc123")?.absoluteString,
+                       "https://example.com/family-photo/api/family-profiles?revision=abc123")
+        XCTAssertEqual(ServerAddress.endpoint(base:"https://example.com",path:"/api/family-profiles?revision=abc123")?.absoluteString,
+                       "https://example.com/api/family-profiles?revision=abc123")
+        XCTAssertEqual(ServerAddress.endpoint(base:"https://example.com",path:"/api/family-profiles")?.absoluteString,
+                       "https://example.com/api/family-profiles")
+    }
     func testOnlyCommittedSavesCountAndThirdStops() {
         var ledger = CaptureLedger(); ledger.start("contract-a")
         XCTAssertEqual(ledger.count,0)
