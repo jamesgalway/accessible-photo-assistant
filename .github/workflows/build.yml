@@ -1,0 +1,119 @@
+name: iOS and Server Checks & Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "server/**"
+      - "tests/**"
+      - "tools/**"
+      - "package.json"
+      - ".github/workflows/**"
+      - ".github/scripts/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "Optional custom iOS Bundle ID (default: com.example.familyphoto)"
+        required: false
+        default: ""
+      server_url:
+        description: "Optional default HTTPS server URL (can also be configured in app Settings)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run check
+      - run: npm test
+
+  iphone:
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift core unit tests
+        working-directory: ios
+        run: swift test
+      - name: Apply optional dispatch build overrides
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          CUSTOM_BUNDLE_ID: ${{ inputs.bundle_id }}
+          CUSTOM_SERVER_URL: ${{ inputs.server_url }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          p = Path("ios/project.yml")
+          text = p.read_text(encoding="utf-8")
+          bundle_id = os.environ.get("CUSTOM_BUNDLE_ID", "").strip()
+          server_url = os.environ.get("CUSTOM_SERVER_URL", "").strip()
+          if bundle_id:
+              if not re.fullmatch(r"[A-Za-z0-9.-]+", bundle_id):
+                  raise SystemExit("Invalid bundle_id")
+              text = text.replace("com.example.familyphoto", bundle_id)
+          if server_url:
+              if not server_url.startswith("https://"):
+                  raise SystemExit("server_url must start with https://")
+              safe_url = server_url.replace('"', "")
+              text = text.replace('FamilyServerURL: ""', f'FamilyServerURL: "{safe_url}"')
+          p.write_text(text, encoding="utf-8")
+          PY
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: ios/LocalScreeningFramework/llama.xcframework
+          key: caption-fa9d837-96bbf61-${{ runner.os }}-${{ hashFiles('.github/scripts/**') }}
+      - name: Build pinned MiniCPM 1B local runtime (no model weights included)
+        run: bash .github/scripts/build-local-caption.sh
+      - uses: actions/cache/save@v4
+        with:
+          path: ios/LocalScreeningFramework/llama.xcframework
+          key: caption-fa9d837-96bbf61-${{ runner.os }}-${{ hashFiles('.github/scripts/**') }}
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build unsigned iPhone application
+        working-directory: ios
+        run: xcodebuild -project FamilyPhotoAssistant.xcodeproj -scheme FamilyPhotoAssistant -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Verify batch actions are accessible and hittable on iPhone simulator
+        run: bash ios/ToolbarUITests/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: album-toolbar-ui-diagnostics
+          path: |
+            ios/toolbar-ui-run.log
+            ios/toolbar-ui-results.xcresult
+          retention-days: 3
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/FamilyPhotoAssistant.app Payload/
+          /usr/bin/zip -qry FamilyPhotoAssistant-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FamilyPhotoAssistant-unsigned-ipa
+          path: ios/FamilyPhotoAssistant-unsigned.ipa
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcode-build-diagnostics
+          path: ios/build/Logs/Build
+          retention-days: 3

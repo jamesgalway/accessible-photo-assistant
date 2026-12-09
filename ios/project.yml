@@ -1,0 +1,87 @@
+name: FamilyPhotoAssistant
+options:
+  developmentLanguage: zh-Hans
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "19"
+targets:
+  FamilyPhotoAssistant:
+    type: application
+    platform: iOS
+    sources:
+      - path: FamilyPhotoAssistant
+    dependencies:
+      - framework: LocalScreeningFramework/llama.xcframework
+        embed: true
+      - sdk: Metal.framework
+      - sdk: Accelerate.framework
+      - sdk: CoreML.framework
+    info:
+      path: FamilyPhotoAssistant/Info.plist
+      properties:
+        CFBundleDisplayName: "可听相册"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations: [zh-Hans]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: "浏览纸质相册并按你的要求引导拍摄。"
+        NSMicrophoneUsageDescription: "与实时相册助手交流并说明拍摄诉求。"
+        NSPhotoLibraryUsageDescription: "浏览你授权的照片，为它们提供描述和应用内名称。"
+        NSPhotoLibraryAddUsageDescription: "把你要求拍摄并筛选通过的照片保存到手机相册。"
+        FamilyServerURL: ""
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.familyphoto
+        PRODUCT_NAME: FamilyPhotoAssistant
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: FamilyPhotoAssistant/LocalCaption/Caption-Bridging-Header.h
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+  AlbumToolbarTestHost:
+    type: application
+    platform: iOS
+    sources:
+      - path: ToolbarTestHost
+      - path: FamilyPhotoAssistant/AlbumBatchControls.swift
+    info:
+      path: ToolbarTestHost/Info.plist
+      properties:
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.familyphoto.toolbar-test-host
+        TARGETED_DEVICE_FAMILY: "1"
+  AlbumToolbarUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ToolbarUITests
+        excludes: ["*.py", "*.sh"]
+    dependencies:
+      - target: AlbumToolbarTestHost
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.familyphoto.toolbar-ui-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: AlbumToolbarTestHost
+schemes:
+  FamilyPhotoAssistant:
+    build:
+      targets:
+        FamilyPhotoAssistant: all
+  AlbumToolbarRegression:
+    build:
+      targets:
+        AlbumToolbarTestHost: all
+    test:
+      targets:
+        - AlbumToolbarUITests

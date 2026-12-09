@@ -1,0 +1,16 @@
+{
+  "name": "accessible-photo-assistant",
+  "version": "0.1.0",
+  "description": "Accessible iOS photo album, physical album live reader, and guided camera assistant for blind and low-vision users.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "scripts": {
+    "start": "node --env-file=.env server/main.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node tools/check.mjs",
+    "upload-profiles": "node tools/upload-family-profiles.mjs"
+  }
+}

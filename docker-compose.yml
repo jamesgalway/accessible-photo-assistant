@@ -1,0 +1,14 @@
+services:
+  accessible-photo-assistant:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8794"
+      DATA_DIR: "/data"
+    ports:
+      - "127.0.0.1:8794:8794"
+    volumes:
+      - ./data:/data

@@ -1,0 +1,22 @@
+{
+  "profiles": [
+    {
+      "id": "member-001",
+      "name": "示例成员甲",
+      "notes": "可复核结构特征：圆脸，下颌线条柔和，双耳贴合，鼻梁偏直。不确定规则：遮挡五官或模糊时保留未确认，不按衣着或背景猜测。",
+      "sampleFiles": [
+        "samples/member-001-front.jpg",
+        "samples/member-001-side.jpg"
+      ]
+    },
+    {
+      "id": "pet-001",
+      "name": "示例宠物",
+      "notes": "可复核结构特征：垂耳，吻部偏短，浅棕色卷毛。不确定规则：仅看背影或光线极暗时保留未确认，不按项圈或毛发修剪造型单独判断。",
+      "sampleFiles": [
+        "samples/pet-001-head.jpg",
+        "samples/pet-001-side.jpg"
+      ]
+    }
+  ]
+}
